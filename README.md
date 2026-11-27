@@ -64,8 +64,10 @@ npm run dev
 | 修缮支出 | `funding_use` | 支出记录 | 支出项目、支出类别、预算金额 |
 | 档案归档 | `archive_mgmt` | 修缮档案 | 档案名称、档案类别、形成日期 |
 | 专家评审 | `expert_review` | 评审意见 | 评审方案、专家姓名、专业领域 |
-| 安全交底 | `safety_briefing` | 交底记录 | 交底工序、危险源、防护措施 |
-| 施工排期 | `construction_schedule` | 排期计划 | 计划工序、开始日期、结束日期 |
+| 安全交底 | `safety_briefing` | 交底记录 | 交底工序、交底版本、适用班组、危险源、防护措施 |
+| 交底签到 | `briefing_attendance` | 交底签到 | 交底工序、交底版本、班组编号、签到状态 |
+| 开工核验 | `start_permit` | 开工许可 | 工序名称、班组编号、受理交底版本、发证交底版本 |
+| 施工排期 | `construction_schedule` | 排期计划 | 计划工序、开始日期、结束日期、交底版本 |
 | 变更签证 | `change_order` | 变更签证单 | 变更事项、变更原因、影响工序 |
 | 竣工总结 | `completion_summary` | 竣工报告 | 修缮项目、开工日期、竣工日期 |
 
@@ -76,6 +78,22 @@ npm run dev
   `frontend/src/domain/<模块>.ts`，用于承载真实业务差异并维持36题位容量。
 - 列表接口统一返回 `{ items, total, page, size }`，动作接口统一返回 `{ ok, message }`。
 - 状态流转只允许在 `app/services` 里改，路由层不做业务判断。
+
+## 交底换版与开工资格一致性
+
+- 交底按"工序 + 交底版本"管理，班组签到独立存放在 `briefing_attendance`，
+  所有开工资格判断统一走 `app/services/briefing_domain.py`，交底清单、
+  施工排期审批、工序开工核验使用同一个交底版本，不再各自判断。
+- "重新交底"是换版而非覆盖：旧交底记录和旧签到一律保留，旧版标记"已换版"；
+  新版覆盖到的班组旧签到失效、需按新版补签，范围外班组和无关工序的原签认继续有效。
+- 班组开工请求（`start_permit`）在受理时冻结交底版本；主管撤销换版后，
+  待核验请求仍可核对受理版本与当前版本、是否需要补签；已发许可被收回转待核验，
+  补签后在同一请求上重新核验。同一工序同一班组重复提交只记一次。
+- 排期发布/工序开工必须确认现行交底已被实际到岗班组签认，开工回执注明
+  实际使用的交底版本；历史记录级"已签认"数据通过兼容路径继续可用。
+- 专用接口：`POST /api/safety_briefing/{id}/attendance`（班组签到）、
+  `POST /api/start_permit/requests`（开工申请）、`GET /api/start_permit/todo`
+  （核验待办）、`POST /api/start_permit/{id}/verify`（核验发证）。
 
 领域：应用开发
 子方向：web前端/全栈开发

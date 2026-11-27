@@ -95,7 +95,14 @@ def create_entry(module: str, payload: EntryPayload) -> ActionResult:
 @router.post("/{module}/{entry_id}/actions", response_model=ActionResult)
 def run_action(module: str, entry_id: int, payload: ActionPayload) -> ActionResult:
     service = require_service(module)
-    entry, message = service.run_action(entry_id, payload.action.strip())
+    # 重新交底支持显式指定新版适用班组（旧版范围保留为历史事实）
+    if payload.action == "重新交底" and hasattr(service, "run_action"):
+        try:
+            entry, message = service.run_action(entry_id, payload.action.strip(), payload.new_scope)
+        except TypeError:
+            entry, message = service.run_action(entry_id, payload.action.strip())
+    else:
+        entry, message = service.run_action(entry_id, payload.action.strip())
     return ActionResult(ok=entry is not None, message=message, entry=entry)
 
 
@@ -139,8 +146,13 @@ def get_dependent_status(module: str, entry_id: int) -> dict[str, Any]:
                     "name": ws.get("工序名称"), "status": ws.get("status")})
         for safety in store.rows("safety_briefing"):
             if safety.get("交底工序", "") == process:
-                result["upstream"].append({"module": "safety_briefing", "id": safety.get("id"),
-                    "name": safety.get("交底工序"), "status": safety.get("status")})
+                result["upstream"].append({
+                    "module": "safety_briefing", "id": safety.get("id"),
+                    "name": safety.get("交底工序"), "status": safety.get("status"),
+                    "交底版本": safety.get("交底版本"),
+                    "版本状态": safety.get("版本状态", "现行"),
+                    "适用班组": safety.get("适用班组", ""),
+                })
         # 下游：质量检查、验收记录、排期
         for qi in store.rows("quality_inspect"):
             if qi.get("检查工序", "") == process:

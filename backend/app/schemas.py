@@ -29,3 +29,7 @@ class EntryPayload(BaseModel):
 class ActionPayload(BaseModel):
     action: str
     remark: str | None = None
+    new_scope: str | None = None
+    crew: str | None = None
+    signer: str | None = None
+    workers: str | None = None

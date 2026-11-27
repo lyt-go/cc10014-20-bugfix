@@ -17,6 +17,8 @@ from app.services.funding_use import FundingUseService
 from app.services.archive_mgmt import ArchiveMgmtService
 from app.services.expert_review import ExpertReviewService
 from app.services.safety_briefing import SafetyBriefingService
+from app.services.briefing_attendance import BriefingAttendanceService
+from app.services.start_permit import StartPermitService
 from app.services.construction_schedule import ConstructionScheduleService
 from app.services.change_order import ChangeOrderService
 from app.services.completion_summary import CompletionSummaryService
@@ -37,6 +39,8 @@ SERVICES: dict[str, BaseModuleService] = {
     "archive_mgmt": ArchiveMgmtService(),
     "expert_review": ExpertReviewService(),
     "safety_briefing": SafetyBriefingService(),
+    "briefing_attendance": BriefingAttendanceService(),
+    "start_permit": StartPermitService(),
     "construction_schedule": ConstructionScheduleService(),
     "change_order": ChangeOrderService(),
     "completion_summary": CompletionSummaryService(),

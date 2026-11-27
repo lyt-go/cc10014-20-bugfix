@@ -29,10 +29,83 @@ export async function runAction(
   key: string,
   id: number,
   action: string,
+  extra: Record<string, string> = {},
 ): Promise<ActionResult> {
   const response = await request(`/api/${key}/${id}/actions`, {
     method: 'POST',
-    body: JSON.stringify({ action }),
+    body: JSON.stringify({ action, ...extra }),
+  })
+  return await response.json()
+}
+
+// ── 交底版本化与开工核验专用接口 ──
+
+export type AttendancePayload = {
+  crew: string
+  signer?: string
+  workers?: string
+}
+
+export type PermitRequestPayload = {
+  process: string
+  crew: string
+  requester?: string
+  remark?: string
+}
+
+export type PermitTodoItem = {
+  id: number
+  工序名称: string
+  班组编号: string
+  请求人: string
+  受理交底版本: number | null
+  当前交底版本: number | null
+  许可状态: string
+  发证交底版本: number | null
+  是否需要补签: boolean
+  补签原因: string
+  版本是否变更: boolean
+  失效原因: string
+}
+
+export async function signBriefingAttendance(
+  briefingId: number,
+  payload: AttendancePayload,
+): Promise<ActionResult> {
+  const response = await request(`/api/safety_briefing/${briefingId}/attendance`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+  return await response.json()
+}
+
+export async function submitStartPermitRequest(
+  payload: PermitRequestPayload,
+): Promise<ActionResult> {
+  const response = await request('/api/start_permit/requests', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+  return await response.json()
+}
+
+export async function fetchStartPermitTodo(
+  process?: string,
+): Promise<{ items: PermitTodoItem[]; total: number }> {
+  const query = process ? `?${new URLSearchParams({ process }).toString()}` : ''
+  const response = await request(`/api/start_permit/todo${query}`)
+  if (!response.ok) throw new Error('开工核验待办读取失败')
+  return await response.json()
+}
+
+export async function verifyStartPermit(
+  permitId: number,
+  approve: boolean,
+  remark = '',
+): Promise<ActionResult> {
+  const response = await request(`/api/start_permit/${permitId}/verify`, {
+    method: 'POST',
+    body: JSON.stringify({ approve, remark }),
   })
   return await response.json()
 }

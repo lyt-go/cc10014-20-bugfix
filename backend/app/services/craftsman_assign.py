@@ -4,6 +4,7 @@ from __future__ import annotations
 from typing import Any
 
 from app.services.base import BaseModuleService
+from app.services import briefing_domain as bd
 from app.store import store
 
 
@@ -21,15 +22,11 @@ class CraftsmanAssignService(BaseModuleService):
         self, entry_id: int, action: str, entry: dict[str, Any]
     ) -> tuple[bool, str]:
         if action == "确认到岗":
-            # 确认到岗前检查：分配工序对应的安全交底是否已签认
+            # 确认到岗前检查：分配工序对应的安全交底是否存在当前仍有效的签认
             process = entry.get("分配工序", "")
-            safety_records = [
-                row for row in store.rows("safety_briefing")
-                if row.get("交底工序", "") == process
-                and row.get("status") == "已签认"
-            ]
-            if not safety_records:
-                return False, f"工序「{process}」的安全交底尚未签认，无法确认工匠到岗"
+            ready, _ = bd.process_briefing_ready(process)
+            if not ready:
+                return False, f"工序「{process}」的安全交底尚未签认或已换版失效，无法确认工匠到岗"
             # 同时确认该工序在排期中的状态
             schedules = [
                 row for row in store.rows("construction_schedule")

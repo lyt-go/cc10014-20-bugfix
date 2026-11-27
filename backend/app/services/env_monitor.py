@@ -48,9 +48,9 @@ class EnvMonitorService(BaseModuleService):
                 if sched.get("status") == "执行中":
                     sched["abnormal"] = True
                     effects.append(dict(sched))
-            # 关联安全交底标记过期需重新交底
+            # 关联安全交底标记过期需重新交底（仅现行版本，历史版本保留原貌）
             for safety in store.rows("safety_briefing"):
-                if safety.get("status") == "已签认":
+                if safety.get("status") == "已签认" and safety.get("版本状态") != "已换版":
                     safety["abnormal"] = True
                     effects.append(dict(safety))
         return effects
